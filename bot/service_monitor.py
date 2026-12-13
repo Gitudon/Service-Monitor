@@ -145,25 +145,25 @@ class ServiceMonitor:
 
     @classmethod
     async def check_server_services(cls):
-        ip_addresses = {}
         with open("./secrets/services_to_check.dat", "r") as f:
             for line in f.read().splitlines():
                 if not line.strip():
                     continue
-                ip_address, port = line.strip().split(":")
-                if ip_address not in ip_addresses:
-                    ip_addresses[ip_address] = []
-                ip_addresses[ip_address].append(port)
-        for ip_address, ports in ip_addresses.items():
-            for port in ports:
-                if port == "80":
-                    await cls.check_http_service(ip_address, port, "Web Server")
-                elif port == "19999":
-                    await cls.check_http_service(ip_address, port, "Netdata")
-                elif port == "22":
-                    await cls.check_tcp_port(ip_address, port, "SSH")
+                contents = line.strip().split(" ")
+                ip_address = contents[0]
+                port = contents[1]
+                service_name = contents[2] if len(contents) > 2 else None
+                if not service_name:
+                    if port == "22":
+                        service_name = "SSH"
+                    elif port == "19999":
+                        service_name = "Netdata"
+                    else:
+                        service_name = "不明なサービス"
+                if service_name in ["SSH", "不明なサービス"]:
+                    await cls.check_tcp_port(ip_address, port, service_name)
                 else:
-                    await cls.check_tcp_port(ip_address, port, "不明なサービス")
+                    await cls.check_http_service(ip_address, port, service_name)
 
     @classmethod
     async def check_api_endpoints(cls):
